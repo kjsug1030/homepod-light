@@ -99,7 +99,28 @@ Apple 홈 앱에서 천장등이 꺼질 때 실행하는 홈 자동화를 단축
 
 ## 6. 조명이 꺼지지 않았을 때
 
-수동 배포 후 Cloudflare에서 해당 Worker의 **Observability**를 열고 발화 시각 전후로 조회합니다. Worker는 `/lights/off-followup` 요청의 결과를 한 줄씩 기록합니다. `requestId`는 호출을 구분하는 값이고, `durationMs`는 후속 명령 전 대기 시간을 포함한 처리 시간입니다. 같은 장치의 후속 요청이 처음 허용된 시점부터 2초 이내에 다시 들어오면 Worker는 추가 IR 신호를 보내지 않습니다. 이 시간 안에 의도적으로 다시 호출해도 후속 신호는 생략됩니다.
+### Cloudflare에서 요청과 오류 확인하기
+
+| 확인할 내용 | Cloudflare에서 여는 화면 |
+| --- | --- |
+| 지금 보낸 음성 명령 | **Workers & Pages → homepod-light → Logs → Live**를 연 뒤 HomePod에 끄기를 요청합니다. 터미널에서는 프로젝트 폴더에서 `npx.cmd wrangler tail`을 실행합니다. [실시간 로그](https://developers.cloudflare.com/workers/observability/logs/real-time-logs/) |
+| 이전 장애의 원인 | **Workers & Pages → homepod-light → Observability → Overview**에서 장애 시각 전후로 조회 범위를 좁힙니다. Query Builder에서 아래 조건을 **Filter**에 추가하고 **Events**에서 개별 기록을 확인합니다. [Query Builder](https://developers.cloudflare.com/workers/observability/query-builder/) |
+| 전체 요청 수와 런타임 오류 추이 | Worker의 **Metrics**에서 요청 수와 처리되지 않은 예외, 리소스 한도 초과 같은 런타임 오류를 확인합니다. Worker가 처리해서 반환한 `502`·`504` 응답은 **Observability**에서 `status`로 조회합니다. [Workers 지표](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/#requests) |
+
+| 찾을 기록 | Query Builder 필터 |
+| --- | --- |
+| Worker의 5xx 응답 | 숫자 필드 `status`가 `500` 이상 |
+| SwitchBot 허브 오프라인 | `event`가 `switchbot_command_rejected`와 일치하고 숫자 필드 `switchBotStatus`가 `171`과 일치 |
+| 중복으로 생략된 후속 요청 | `event`가 `duplicate_suppressed`와 일치 |
+| 특정 요청 | `requestId`가 확인할 요청 ID와 일치 |
+
+`durationMs`에는 후속 명령 전 대기 시간이 포함됩니다. `status`는 Worker가 Apple 홈에 반환한 HTTP 상태이고, `httpStatus`와 `switchBotStatus`는 각각 SwitchBot의 HTTP 상태와 API 상태입니다.
+
+현재 Wrangler 설정은 Worker가 직접 남기는 로그를 저장하고 Cloudflare의 기본 요청 상세 로그는 끕니다. Worker는 `/lights/off-followup`의 처리 결과를 기록합니다. 경로가 다른 요청은 `404`를 반환하며 이 프로젝트의 사용자 정의 로그에는 기록되지 않습니다. 발화 시각에 기록이 없으면 Apple 홈 자동화와 호출 URL을 함께 확인합니다. [Cloudflare Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#features)
+
+### 로그 결과별 확인 방법
+
+같은 장치의 후속 요청이 처음 허용된 시점부터 2초 이내에 다시 들어오면 Worker는 추가 IR 신호를 보내지 않습니다. 이 시간 안에 의도적으로 다시 호출해도 후속 신호는 생략됩니다.
 
 | 로그에서 보이는 결과 | 확인할 곳 |
 | --- | --- |
