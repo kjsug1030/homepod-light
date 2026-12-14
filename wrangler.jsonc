@@ -1,0 +1,22 @@
+{
+  "name": "homepod-light",
+  "main": "worker.js",
+  "compatibility_date": "2025-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "durable_objects": {
+    "bindings": [
+      { "name": "FOLLOWUP_GATE", "class_name": "FollowupGate" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["FollowupGate"] }
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  }
+}
